@@ -7,4 +7,4 @@ Checks crm, proyectos and clientes at lumenssur.com every 5 minutes from GitHub 
 - A persistent failure opens one issue labelled `outage`. GitHub emails the repository owner.
 - The same issue gets a comment when the set of failing checks changes, and is closed when everything passes again.
 
-Run it now: Actions > uptime > Run workflow. Run the checks locally: `bash check.sh`.
+Run it now: Actions > uptime > Run workflow. Tick "simulate failure" to test the alert email, then run it once more without it to close the issue. Run the checks locally: `bash check.sh`.

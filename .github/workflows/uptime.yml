@@ -6,6 +6,11 @@ on:
     # GitHub disables scheduled workflows after 60 days without repository activity; this run re-enables it.
     - cron: "17 6 1 * *"
   workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "Add a failing check, to test the alert email"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +39,7 @@ jobs:
           status=$?
           # One retry, so a single slow response does not open an issue.
           if [ "$status" != 0 ]; then sleep 60; bash check.sh > report.txt; status=$?; fi
+          if [ "${{ inputs.simulate_failure }}" = "true" ]; then echo "FAIL  simulated (alert test)" >> report.txt; status=1; fi
           cat report.txt
           echo "status=$status" >> "$GITHUB_OUTPUT"
 
