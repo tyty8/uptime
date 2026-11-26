@@ -1,0 +1,44 @@
+name: uptime
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+    # GitHub disables scheduled workflows after 60 days without repository activity; this run re-enables it.
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check
+        id: check
+        run: |
+          set +e
+          bash check.sh > report.txt
+          status=$?
+          # One retry, so a single slow response does not open an issue.
+          if [ "$status" != 0 ]; then sleep 60; bash check.sh > report.txt; status=$?; fi
+          cat report.txt
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the outage issue
+        run: bash alert.sh report.txt "${{ steps.check.outputs.status }}"
+
+      - name: Keep the schedule enabled
+        if: github.event.schedule == '17 6 1 * *'
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/uptime.yml/enable"
