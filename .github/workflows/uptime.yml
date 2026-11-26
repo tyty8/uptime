@@ -22,6 +22,7 @@ jobs:
     timeout-minutes: 6
     env:
       GH_TOKEN: ${{ github.token }}
+      HEALTH_URL: ${{ secrets.HEALTH_URL }}
     steps:
       - uses: actions/checkout@v4
 

@@ -42,4 +42,18 @@ http_check "clientes (portal)" https://clientes.lumenssur.com/ 200 '<div id="roo
 header_check "clientes email links stay private" https://clientes.lumenssur.com/accion/monitor 'x-robots-tag: noindex'
 for host in crm.lumenssur.com proyectos.lumenssur.com clientes.lumenssur.com; do cert_check "$host"; done
 
+# The server publishes its own checks (containers, emails, disk, memory, backups) at a secret URL every 5 minutes.
+server_check() {
+  local status updated age
+  status="$(curl -sS --fail --max-time 20 "$HEALTH_URL" 2>/dev/null)"
+  if [ -z "$status" ]; then report "server health" 0 "unreachable"; return; fi
+  updated="$(sed -n 's/^updated=//p' <<<"$status")"
+  age=$(( ($(date +%s) - ${updated:-0}) / 60 ))
+  report "server health is fresh" "$([ "$age" -le 15 ] && echo 1 || echo 0)" "$age min old"
+  while read -r state rest; do
+    report "server: ${rest% (*}" "$([ "$state" = PASS ] && echo 1 || echo 0)" "$(sed -nE 's/.*\((.*)\)$/\1/p' <<<"$rest")"
+  done < <(grep -E '^(PASS|FAIL) ' <<<"$status")
+}
+if [ -n "${HEALTH_URL:-}" ]; then server_check; fi
+
 exit "$failed"
